@@ -2,7 +2,7 @@
   "use strict";
 
   // The only colors selectable anywhere in the palette editor.
-  var ALL_COLORS = ["#FFFFFF", "#F5F2F0", "#FFDD99", "#FF947F", "#0064F0", "#4B158C", "#131B24"];
+  var ALL_COLORS = ["#FFFFFF", "#F5F2F0", "#FFDD99", "#FF856D", "#0064F0", "#4B158C", "#131B24"];
   // White and near-black are available but not pre-selected by default.
   var DISABLED_BY_DEFAULT = ["#FFFFFF", "#131B24"];
   var MAX_COLORS = ALL_COLORS.length;
@@ -25,6 +25,7 @@
     resolution: 64,
     invert: false,
     exposure: 0,
+    contrast: 0,
     fuzz: 0,
     palette: ALL_COLORS.filter(function (hex) { return DISABLED_BY_DEFAULT.indexOf(hex) === -1; }),
     image: null,
@@ -49,6 +50,8 @@
     invertCheckbox: document.getElementById("invertCheckbox"),
     exposureSlider: document.getElementById("exposureSlider"),
     exposureValue: document.getElementById("exposureValue"),
+    contrastSlider: document.getElementById("contrastSlider"),
+    contrastValue: document.getElementById("contrastValue"),
     fuzzSlider: document.getElementById("fuzzSlider"),
     fuzzValue: document.getElementById("fuzzValue"),
     paletteList: document.getElementById("paletteList"),
@@ -75,6 +78,7 @@
       resolution: state.resolution,
       invert: state.invert,
       exposure: state.exposure,
+      contrast: state.contrast,
       fuzz: state.fuzz,
       paletteColors: state.palette,
       longEdge: state.mediaType === "video" ? VIDEO_LONG_EDGE : undefined
@@ -179,7 +183,7 @@
     var ctx = canvas.getContext("2d");
     var gradient = ctx.createLinearGradient(0, 0, w, h);
     gradient.addColorStop(0, "#FFDD99");
-    gradient.addColorStop(0.35, "#FF947F");
+    gradient.addColorStop(0.35, "#FF856D");
     gradient.addColorStop(0.65, "#0064F0");
     gradient.addColorStop(1, "#4B158C");
     ctx.fillStyle = gradient;
@@ -241,6 +245,11 @@
   els.exposureSlider.addEventListener("input", function () {
     state.exposure = Number(els.exposureSlider.value);
     els.exposureValue.textContent = state.exposure;
+    scheduleRender();
+  });
+  els.contrastSlider.addEventListener("input", function () {
+    state.contrast = Number(els.contrastSlider.value);
+    els.contrastValue.textContent = state.contrast;
     scheduleRender();
   });
   els.fuzzSlider.addEventListener("input", function () {
@@ -346,7 +355,7 @@
     var hours12 = hours24 % 12 || 12;
     var minutes = String(now.getMinutes()).padStart(2, "0");
     var ampm = hours24 < 12 ? "am" : "pm";
-    var settings = "res" + state.resolution + "-exp" + state.exposure + "-fuzz" + state.fuzz;
+    var settings = "res" + state.resolution + "-exp" + state.exposure + "-cont" + state.contrast + "-fuzz" + state.fuzz;
     return "hs-bitmaker-" + month + "-" + day + "-" + hours12 + "_" + minutes + ampm + "-" + settings + "." + ext;
   }
 
@@ -392,6 +401,7 @@
       resolution: state.resolution,
       invert: state.invert,
       exposure: state.exposure,
+      contrast: state.contrast,
       fuzz: state.fuzz,
       paletteColors: state.palette.slice()
     };
@@ -408,6 +418,7 @@
           resolution: settings.resolution,
           invert: settings.invert,
           exposure: settings.exposure,
+          contrast: settings.contrast,
           fuzz: settings.fuzz,
           paletteColors: settings.paletteColors,
           longEdge: VIDEO_LONG_EDGE

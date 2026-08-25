@@ -62,6 +62,19 @@
     return v < 0 ? 0 : v > 255 ? 255 : v;
   }
 
+  // Stretches/compresses pixel values around the midpoint. -100 flattens
+  // everything to gray (factor 0), 0 is a no-op (factor 1), 100 doubles
+  // the spread (factor 2).
+  function applyContrast(pixels, amount) {
+    if (!amount) return;
+    var factor = 1 + amount / 100;
+    for (var i = 0; i < pixels.length; i += 4) {
+      pixels[i] = clamp255((pixels[i] - 128) * factor + 128);
+      pixels[i + 1] = clamp255((pixels[i + 1] - 128) * factor + 128);
+      pixels[i + 2] = clamp255((pixels[i + 2] - 128) * factor + 128);
+    }
+  }
+
   // Turns the source into its photographic negative before anything else
   // runs, so exposure/blur/dithering all operate on the inverted image.
   function invertColors(pixels) {
@@ -132,20 +145,21 @@
   }
 
   // Draws the source image into an outW x outH canvas, applying invert,
-  // exposure, and blur ("fuzz") via direct pixel manipulation rather than
-  // canvas filters, before pixelation.
-  function prepareWorkingCanvas(img, outW, outH, invert, exposure, fuzzAmount) {
+  // exposure, contrast, and blur ("fuzz") via direct pixel manipulation
+  // rather than canvas filters, before pixelation.
+  function prepareWorkingCanvas(img, outW, outH, invert, exposure, contrast, fuzzAmount) {
     var canvas = document.createElement("canvas");
     canvas.width = outW;
     canvas.height = outH;
     var ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0, outW, outH);
 
-    if (!invert && !exposure && !fuzzAmount) return canvas;
+    if (!invert && !exposure && !contrast && !fuzzAmount) return canvas;
 
     var imageData = ctx.getImageData(0, 0, outW, outH);
     if (invert) invertColors(imageData.data);
     applyExposure(imageData.data, exposure);
+    applyContrast(imageData.data, contrast);
     if (fuzzAmount) applyBoxBlur(imageData.data, outW, outH, Math.round(fuzzAmount * 0.72));
     ctx.putImageData(imageData, 0, 0);
     return canvas;
@@ -266,6 +280,7 @@
     var resolution = opts.resolution;
     var fuzz = opts.fuzz;
     var exposure = opts.exposure || 0;
+    var contrast = opts.contrast || 0;
     var invert = !!opts.invert;
     var paletteHexes = opts.paletteColors || []; // array of hex strings
 
@@ -276,7 +291,7 @@
     var outSize = computeOutputSize(srcW, srcH, opts.longEdge);
     var blockSize = computeBlockSize(outSize.w, outSize.h, resolution);
 
-    var working = prepareWorkingCanvas(img, outSize.w, outSize.h, invert, exposure, fuzz);
+    var working = prepareWorkingCanvas(img, outSize.w, outSize.h, invert, exposure, contrast, fuzz);
     var blockImageData = toBlockImageData(working, blockSize.w, blockSize.h);
 
     var palette = paletteHexes.map(function (hex) {
