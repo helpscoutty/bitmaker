@@ -25,6 +25,8 @@
     resolution: 64,
     invert: false,
     exposure: 0,
+    highlights: 0,
+    shadows: 0,
     contrast: 0,
     fuzz: 0,
     palette: ALL_COLORS.filter(function (hex) { return DISABLED_BY_DEFAULT.indexOf(hex) === -1; }),
@@ -50,6 +52,10 @@
     invertCheckbox: document.getElementById("invertCheckbox"),
     exposureSlider: document.getElementById("exposureSlider"),
     exposureValue: document.getElementById("exposureValue"),
+    highlightsSlider: document.getElementById("highlightsSlider"),
+    highlightsValue: document.getElementById("highlightsValue"),
+    shadowsSlider: document.getElementById("shadowsSlider"),
+    shadowsValue: document.getElementById("shadowsValue"),
     contrastSlider: document.getElementById("contrastSlider"),
     contrastValue: document.getElementById("contrastValue"),
     fuzzSlider: document.getElementById("fuzzSlider"),
@@ -78,6 +84,8 @@
       resolution: state.resolution,
       invert: state.invert,
       exposure: state.exposure,
+      highlights: state.highlights,
+      shadows: state.shadows,
       contrast: state.contrast,
       fuzz: state.fuzz,
       paletteColors: state.palette,
@@ -247,6 +255,16 @@
     els.exposureValue.textContent = state.exposure;
     scheduleRender();
   });
+  els.highlightsSlider.addEventListener("input", function () {
+    state.highlights = Number(els.highlightsSlider.value);
+    els.highlightsValue.textContent = state.highlights;
+    scheduleRender();
+  });
+  els.shadowsSlider.addEventListener("input", function () {
+    state.shadows = Number(els.shadowsSlider.value);
+    els.shadowsValue.textContent = state.shadows;
+    scheduleRender();
+  });
   els.contrastSlider.addEventListener("input", function () {
     state.contrast = Number(els.contrastSlider.value);
     els.contrastValue.textContent = state.contrast;
@@ -355,7 +373,7 @@
     var hours12 = hours24 % 12 || 12;
     var minutes = String(now.getMinutes()).padStart(2, "0");
     var ampm = hours24 < 12 ? "am" : "pm";
-    var settings = "res" + state.resolution + "-exp" + state.exposure + "-cont" + state.contrast + "-fuzz" + state.fuzz;
+    var settings = "res" + state.resolution + "-exp" + state.exposure + "-hi" + state.highlights + "-sh" + state.shadows + "-cont" + state.contrast + "-fuzz" + state.fuzz;
     return "hs-bitmaker-" + month + "-" + day + "-" + hours12 + "_" + minutes + ampm + "-" + settings + "." + ext;
   }
 
@@ -401,6 +419,8 @@
       resolution: state.resolution,
       invert: state.invert,
       exposure: state.exposure,
+      highlights: state.highlights,
+      shadows: state.shadows,
       contrast: state.contrast,
       fuzz: state.fuzz,
       paletteColors: state.palette.slice()
@@ -418,6 +438,8 @@
           resolution: settings.resolution,
           invert: settings.invert,
           exposure: settings.exposure,
+          highlights: settings.highlights,
+          shadows: settings.shadows,
           contrast: settings.contrast,
           fuzz: settings.fuzz,
           paletteColors: settings.paletteColors,

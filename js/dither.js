@@ -75,6 +75,45 @@
     }
   }
 
+  // Darkens bright pixels, tapering off toward shadows (quadratic weight
+  // by brightness) so only the highlight end of the range moves. 0-100:
+  // 0 is a no-op, 100 pulls pure white down to mid-gray. The 127.5 (not
+  // 255) constant keeps v - reduction monotonic in v at every strength up
+  // to 1, so brighter pixels never end up darker than less-bright ones.
+  function applyHighlights(pixels, amount) {
+    if (!amount) return;
+    var strength = amount / 100;
+    for (var i = 0; i < pixels.length; i += 4) {
+      pixels[i] = reduceHighlight(pixels[i], strength);
+      pixels[i + 1] = reduceHighlight(pixels[i + 1], strength);
+      pixels[i + 2] = reduceHighlight(pixels[i + 2], strength);
+    }
+  }
+
+  function reduceHighlight(v, strength) {
+    var weight = v / 255;
+    return clamp255(v - strength * weight * weight * 127.5);
+  }
+
+  // Lightens dark pixels, tapering off toward highlights (quadratic
+  // weight by darkness) so only the shadow end of the range moves. 0-100:
+  // 0 is a no-op, 100 lifts pure black up to mid-gray. Same 127.5 bound as
+  // applyHighlights, for the same monotonicity reason.
+  function applyShadows(pixels, amount) {
+    if (!amount) return;
+    var strength = amount / 100;
+    for (var i = 0; i < pixels.length; i += 4) {
+      pixels[i] = liftShadow(pixels[i], strength);
+      pixels[i + 1] = liftShadow(pixels[i + 1], strength);
+      pixels[i + 2] = liftShadow(pixels[i + 2], strength);
+    }
+  }
+
+  function liftShadow(v, strength) {
+    var weight = 1 - v / 255;
+    return clamp255(v + strength * weight * weight * 127.5);
+  }
+
   // Turns the source into its photographic negative before anything else
   // runs, so exposure/blur/dithering all operate on the inverted image.
   function invertColors(pixels) {
@@ -145,20 +184,22 @@
   }
 
   // Draws the source image into an outW x outH canvas, applying invert,
-  // exposure, contrast, and blur ("fuzz") via direct pixel manipulation
-  // rather than canvas filters, before pixelation.
-  function prepareWorkingCanvas(img, outW, outH, invert, exposure, contrast, fuzzAmount) {
+  // exposure, highlights/shadows, contrast, and blur ("fuzz") via direct
+  // pixel manipulation rather than canvas filters, before pixelation.
+  function prepareWorkingCanvas(img, outW, outH, invert, exposure, highlights, shadows, contrast, fuzzAmount) {
     var canvas = document.createElement("canvas");
     canvas.width = outW;
     canvas.height = outH;
     var ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0, outW, outH);
 
-    if (!invert && !exposure && !contrast && !fuzzAmount) return canvas;
+    if (!invert && !exposure && !highlights && !shadows && !contrast && !fuzzAmount) return canvas;
 
     var imageData = ctx.getImageData(0, 0, outW, outH);
     if (invert) invertColors(imageData.data);
     applyExposure(imageData.data, exposure);
+    applyHighlights(imageData.data, highlights);
+    applyShadows(imageData.data, shadows);
     applyContrast(imageData.data, contrast);
     if (fuzzAmount) applyBoxBlur(imageData.data, outW, outH, Math.round(fuzzAmount * 0.72));
     ctx.putImageData(imageData, 0, 0);
@@ -280,6 +321,8 @@
     var resolution = opts.resolution;
     var fuzz = opts.fuzz;
     var exposure = opts.exposure || 0;
+    var highlights = opts.highlights || 0;
+    var shadows = opts.shadows || 0;
     var contrast = opts.contrast || 0;
     var invert = !!opts.invert;
     var paletteHexes = opts.paletteColors || []; // array of hex strings
@@ -291,7 +334,7 @@
     var outSize = computeOutputSize(srcW, srcH, opts.longEdge);
     var blockSize = computeBlockSize(outSize.w, outSize.h, resolution);
 
-    var working = prepareWorkingCanvas(img, outSize.w, outSize.h, invert, exposure, contrast, fuzz);
+    var working = prepareWorkingCanvas(img, outSize.w, outSize.h, invert, exposure, highlights, shadows, contrast, fuzz);
     var blockImageData = toBlockImageData(working, blockSize.w, blockSize.h);
 
     var palette = paletteHexes.map(function (hex) {
