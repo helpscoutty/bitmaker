@@ -2,7 +2,7 @@
   "use strict";
 
   // The only colors selectable anywhere in the palette editor.
-  var ALL_COLORS = ["#FFFFFF", "#F5F2F0", "#FFDD99", "#FF856D", "#0064F0", "#4B158C", "#131B24"];
+  var ALL_COLORS = ["#FFFFFF", "#F5F2F0", "#FFDD99", "#FF856D", "#0064F0", "#431379", "#131B24"];
   // White and near-black are available but not pre-selected by default.
   var DISABLED_BY_DEFAULT = ["#FFFFFF", "#131B24"];
   var MAX_COLORS = ALL_COLORS.length;
@@ -193,7 +193,7 @@
     gradient.addColorStop(0, "#FFDD99");
     gradient.addColorStop(0.35, "#FF856D");
     gradient.addColorStop(0.65, "#0064F0");
-    gradient.addColorStop(1, "#4B158C");
+    gradient.addColorStop(1, "#431379");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, w, h);
 
