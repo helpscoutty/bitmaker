@@ -9,11 +9,10 @@
   var MIN_COLORS = 2;
 
   // Video export is capped to keep processing time and file size sane —
-  // 10fps, first 7 seconds only, and a smaller long edge than stills since
-  // GIF encoding cost multiplies by frame count.
-  var VIDEO_FPS = 10;
+  // 15fps, first 7 seconds only, sized by a fixed short edge.
+  var VIDEO_FPS = 15;
   var VIDEO_MAX_SECONDS = 7;
-  var VIDEO_LONG_EDGE = 1200;
+  var VIDEO_SHORT_EDGE = 1080;
 
   var MEDIA_CONFIG = {
     still: { accept: "image/png,image/jpeg,image/webp", hint: "PNG, JPG, WEBP", dropText: "Drop an image here", uploadLabel: "Upload image", changeLabel: "Change image" },
@@ -89,7 +88,7 @@
       contrast: state.contrast,
       fuzz: state.fuzz,
       paletteColors: state.palette,
-      longEdge: state.mediaType === "video" ? VIDEO_LONG_EDGE : undefined
+      shortEdge: state.mediaType === "video" ? VIDEO_SHORT_EDGE : undefined
     });
     state.lastResult = result;
 
@@ -409,6 +408,16 @@
     }, 0);
   }
 
+  // GIF delays are whole centiseconds, so fps rates that don't divide 100
+  // (e.g. 15fps = 6.67cs) alternate delays to hit the exact average rate.
+  function frameDelays(frameCount, fps) {
+    var delays = [];
+    for (var i = 0; i < frameCount; i++) {
+      delays.push(Math.round((i + 1) * 100 / fps) - Math.round(i * 100 / fps));
+    }
+    return delays;
+  }
+
   // Snapshots the current settings once so a mid-export slider change
   // can't produce a GIF with inconsistent frames, then walks the video
   // frame-by-frame (seeking + reprocessing each one) before encoding.
@@ -443,7 +452,7 @@
           contrast: settings.contrast,
           fuzz: settings.fuzz,
           paletteColors: settings.paletteColors,
-          longEdge: VIDEO_LONG_EDGE
+          shortEdge: VIDEO_SHORT_EDGE
         });
         outW = result.outW;
         outH = result.outH;
@@ -456,7 +465,7 @@
         outH: outH,
         palette: palette,
         blockFrames: blockFrames,
-        delayCentiseconds: Math.round(100 / VIDEO_FPS)
+        delaysCentiseconds: frameDelays(frameCount, VIDEO_FPS)
       });
       triggerDownload(new Blob([gifBytes], { type: "image/gif" }), buildFilename("gif"));
     } finally {

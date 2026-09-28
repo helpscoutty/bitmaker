@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  var LONG_EDGE = 3000; // fixed preview/export size; upscales or downscales to hit this
+  var LONG_EDGE = 4000; // fixed preview/export size; upscales or downscales to hit this
 
   // Atkinson dithering only distributes 6/8 of the quantization error
   // (the other 2/8 is discarded), which is what gives it its characteristic
@@ -29,7 +29,14 @@
     }).join("");
   }
 
-  function computeOutputSize(naturalW, naturalH, longEdge) {
+  // shortEdge, when given, pins the smaller dimension instead of the larger.
+  function computeOutputSize(naturalW, naturalH, longEdge, shortEdge) {
+    if (shortEdge) {
+      if (naturalW <= naturalH) {
+        return { w: shortEdge, h: Math.max(1, Math.round(shortEdge * naturalH / naturalW)) };
+      }
+      return { w: Math.max(1, Math.round(shortEdge * naturalW / naturalH)), h: shortEdge };
+    }
     longEdge = longEdge || LONG_EDGE;
     if (naturalW >= naturalH) {
       return { w: longEdge, h: Math.max(1, Math.round(longEdge * naturalH / naturalW)) };
@@ -331,7 +338,7 @@
     // (videoWidth/Height), or a <canvas> (width/height).
     var srcW = img.naturalWidth || img.videoWidth || img.width;
     var srcH = img.naturalHeight || img.videoHeight || img.height;
-    var outSize = computeOutputSize(srcW, srcH, opts.longEdge);
+    var outSize = computeOutputSize(srcW, srcH, opts.longEdge, opts.shortEdge);
     var blockSize = computeBlockSize(outSize.w, outSize.h, resolution);
 
     var working = prepareWorkingCanvas(img, outSize.w, outSize.h, invert, exposure, highlights, shadows, contrast, fuzz);

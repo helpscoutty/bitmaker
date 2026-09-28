@@ -12,8 +12,8 @@ Then open `http://localhost:8000`.
 
 ## Features
 
-- **Still** mode rasterizes/vectorizes at a fixed 3000px long edge — smaller images are upscaled and larger ones downscaled to hit it. Exports as **SVG** (run-length-optimized rects) or **GIF**.
-- **Video** mode (MP4/WebM/MOV) samples the first 7 seconds at 10fps (max 70 frames) at a 1200px long edge, reprocesses every frame through the same pipeline, and exports as an animated **GIF** only (no SVG — a still-frame vector doesn't apply to video).
+- **Still** mode rasterizes/vectorizes at a fixed 4000px long edge — smaller images are upscaled and larger ones downscaled to hit it. Exports as **SVG** (run-length-optimized rects) or **GIF**.
+- **Video** mode (MP4/WebM/MOV) samples the first 7 seconds at 15fps (max 105 frames) at a 1080px short edge, reprocesses every frame through the same pipeline, and exports as an animated **GIF** only (no SVG — a still-frame vector doesn't apply to video).
 - Dithers against a removable palette of 2–7 colors chosen from a fixed set (white + 6 brand colors) — no free-form hex entry. White and near-black are excluded by default but can be added back.
 - **Resolution** controls the pixelation block count along the long edge; **Fuzz** applies a pre-dither blur; **Exposure** shifts overall brightness before dithering; **Highlights**/**Shadows** pull down the bright end / lift the dark end independently (tapered, monotonic — they can't invert tonal order); **Contrast** stretches/compresses values around the midpoint; **Invert values** negates the source before any of that runs.
 - Dithering is fixed to Atkinson at full strength (no other method, no strength slider).

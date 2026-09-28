@@ -161,9 +161,9 @@
   // machinery as encodeGif, but with a Netscape loop extension and one
   // Graphic Control Extension (frame delay) per frame.
   // frames: array of Uint8Array index grids, each width*height, all
-  // sharing the same `palette`. delayCentiseconds: frame delay in 1/100s
-  // (e.g. 10 for 10fps).
-  function encodeAnimatedGif(width, height, frames, palette, delayCentiseconds) {
+  // sharing the same `palette`. delaysCentiseconds: per-frame delay in
+  // 1/100s, one entry per frame.
+  function encodeAnimatedGif(width, height, frames, palette, delaysCentiseconds) {
     var numColors = Math.max(2, palette.length);
     var bitsPerPixel = Math.max(1, Math.ceil(Math.log2(numColors)));
     var tableSizeExp = bitsPerPixel - 1;
@@ -194,11 +194,11 @@
       bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
     }
 
-    frames.forEach(function (frameIndices) {
+    frames.forEach(function (frameIndices, frameIdx) {
       // Graphic Control Extension: sets this frame's display delay.
       bytes.push(0x21, 0xf9, 0x04);
       bytes.push(0x00); // no transparency, no disposal method specified
-      pushU16(bytes, delayCentiseconds);
+      pushU16(bytes, delaysCentiseconds[frameIdx]);
       bytes.push(0x00); // transparent color index (unused)
       bytes.push(0x00); // block terminator
 
@@ -229,7 +229,7 @@
     var frames = opts.blockFrames.map(function (f) {
       return window.Bitmaker.expandIndices(f.blockW, f.blockH, f.indices, opts.outW, opts.outH);
     });
-    return encodeAnimatedGif(opts.outW, opts.outH, frames, opts.palette, opts.delayCentiseconds);
+    return encodeAnimatedGif(opts.outW, opts.outH, frames, opts.palette, opts.delaysCentiseconds);
   }
 
   window.Bitmaker = window.Bitmaker || {};
