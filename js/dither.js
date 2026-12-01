@@ -7,6 +7,12 @@
 
   var LONG_EDGE = 4000; // fixed preview/export size; upscales or downscales to hit this
 
+  // Palette index used for fully transparent blocks (source alpha below
+  // ALPHA_THRESHOLD). Palettes are always far smaller than 255 entries, so
+  // this never collides with a real color.
+  var TRANSPARENT_INDEX = 255;
+  var ALPHA_THRESHOLD = 128;
+
   // Atkinson dithering only distributes 6/8 of the quantization error
   // (the other 2/8 is discarded), which is what gives it its characteristic
   // crisp, high-contrast look compared to Floyd-Steinberg.
@@ -135,12 +141,13 @@
   // radius). Three horizontal+vertical passes approximate a Gaussian blur.
   // Implemented by hand instead of canvas's ctx.filter = "blur(...)"
   // because that CSS-filter path is unreliable in Safari.
-  function boxBlurH(src, dst, w, h, r) {
+  // `channels` is 3 (RGB, alpha copied through) or 4 (RGBA all blurred).
+  function boxBlurH(src, dst, w, h, r, channels) {
     var windowSize = r * 2 + 1;
     var stride = w * 4;
     for (var y = 0; y < h; y++) {
       var rowOffset = y * stride;
-      for (var c = 0; c < 3; c++) {
+      for (var c = 0; c < channels; c++) {
         var sum = 0;
         for (var i = -r; i <= r; i++) {
           var xi = Math.min(w - 1, Math.max(0, i));
@@ -154,16 +161,18 @@
           dst[rowOffset + x * 4 + c] = Math.round(sum / windowSize);
         }
       }
-      for (var x2 = 0; x2 < w; x2++) dst[rowOffset + x2 * 4 + 3] = src[rowOffset + x2 * 4 + 3];
+      if (channels === 3) {
+        for (var x2 = 0; x2 < w; x2++) dst[rowOffset + x2 * 4 + 3] = src[rowOffset + x2 * 4 + 3];
+      }
     }
   }
 
-  function boxBlurV(src, dst, w, h, r) {
+  function boxBlurV(src, dst, w, h, r, channels) {
     var windowSize = r * 2 + 1;
     var stride = w * 4;
     for (var x = 0; x < w; x++) {
       var colOffset = x * 4;
-      for (var c = 0; c < 3; c++) {
+      for (var c = 0; c < channels; c++) {
         var sum = 0;
         for (var i = -r; i <= r; i++) {
           var yi = Math.min(h - 1, Math.max(0, i));
@@ -177,16 +186,61 @@
           dst[y * stride + colOffset + c] = Math.round(sum / windowSize);
         }
       }
-      for (var y2 = 0; y2 < h; y2++) dst[y2 * stride + colOffset + 3] = src[y2 * stride + colOffset + 3];
+      if (channels === 3) {
+        for (var y2 = 0; y2 < h; y2++) dst[y2 * stride + colOffset + 3] = src[y2 * stride + colOffset + 3];
+      }
     }
+  }
+
+  function hasTransparency(pixels) {
+    for (var i = 3; i < pixels.length; i += 4) {
+      if (pixels[i] < 255) return true;
+    }
+    return false;
   }
 
   function applyBoxBlur(pixels, w, h, radius) {
     if (radius <= 0) return;
     var temp = new Uint8ClampedArray(pixels.length);
-    for (var pass = 0; pass < 3; pass++) {
-      boxBlurH(pixels, temp, w, h, radius);
-      boxBlurV(temp, pixels, w, h, radius);
+    if (!hasTransparency(pixels)) {
+      for (var pass = 0; pass < 3; pass++) {
+        boxBlurH(pixels, temp, w, h, radius, 3);
+        boxBlurV(temp, pixels, w, h, radius, 3);
+      }
+      return;
+    }
+
+    // With transparency, blur premultiplied RGBA so transparent pixels
+    // (whose RGB is usually black) contribute nothing to their opaque
+    // neighbors' colors, then un-premultiply and restore the original
+    // alpha so the shape's edges stay where they were. Float buffers keep
+    // the premultiplied values from losing precision at low alpha.
+    var n = pixels.length;
+    var origAlpha = new Uint8ClampedArray(n / 4);
+    var a = new Float32Array(n);
+    var b = new Float32Array(n);
+    for (var i = 0; i < n; i += 4) {
+      var alpha = pixels[i + 3];
+      origAlpha[i / 4] = alpha;
+      var k = alpha / 255;
+      a[i] = pixels[i] * k;
+      a[i + 1] = pixels[i + 1] * k;
+      a[i + 2] = pixels[i + 2] * k;
+      a[i + 3] = alpha;
+    }
+    for (var pass2 = 0; pass2 < 3; pass2++) {
+      boxBlurH(a, b, w, h, radius, 4);
+      boxBlurV(b, a, w, h, radius, 4);
+    }
+    for (var j = 0; j < n; j += 4) {
+      var ba = a[j + 3];
+      if (ba > 0) {
+        var inv = 255 / ba;
+        pixels[j] = clamp255(a[j] * inv);
+        pixels[j + 1] = clamp255(a[j + 1] * inv);
+        pixels[j + 2] = clamp255(a[j + 2] * inv);
+      }
+      pixels[j + 3] = origAlpha[j / 4];
     }
   }
 
@@ -240,6 +294,9 @@
 
   // Generalized N-color Atkinson dithering. `palette` is an array of
   // {r,g,b}. Returns a Uint8Array of palette indices, one per pixel.
+  // Pixels with alpha below ALPHA_THRESHOLD get TRANSPARENT_INDEX and are
+  // left out entirely: they're never quantized and receive no diffused
+  // error (error that would land on them is simply dropped).
   function ditherAtkinson(imageData, palette) {
     var w = imageData.width, h = imageData.height;
     var src = imageData.data;
@@ -251,10 +308,18 @@
     }
 
     var indices = new Uint8Array(w * h);
+    var transparent = new Uint8Array(w * h);
+    for (var t = 0; t < w * h; t++) {
+      if (src[t * 4 + 3] < ALPHA_THRESHOLD) transparent[t] = 1;
+    }
 
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         var p = y * w + x;
+        if (transparent[p]) {
+          indices[p] = TRANSPARENT_INDEX;
+          continue;
+        }
         var r = Math.max(0, Math.min(255, work[p * 3]));
         var g = Math.max(0, Math.min(255, work[p * 3 + 1]));
         var b = Math.max(0, Math.min(255, work[p * 3 + 2]));
@@ -272,6 +337,7 @@
           var ny = y + ATKINSON_OFFSETS[o][1];
           if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
           var np = ny * w + nx;
+          if (transparent[np]) continue;
           work[np * 3] += er;
           work[np * 3 + 1] += eg;
           work[np * 3 + 2] += eb;
@@ -312,6 +378,7 @@
     var octx = out.getContext("2d");
     var imgData = octx.createImageData(outW, outH);
     for (var i = 0; i < expanded.length; i++) {
+      if (expanded[i] === TRANSPARENT_INDEX) continue; // createImageData starts fully transparent
       var c = paletteRGB[expanded[i]];
       imgData.data[i * 4] = c.r;
       imgData.data[i * 4 + 1] = c.g;
@@ -368,4 +435,5 @@
   window.Bitmaker.rgbToHex = rgbToHex;
   window.Bitmaker.expandIndices = expandIndices;
   window.Bitmaker.LONG_EDGE = LONG_EDGE;
+  window.Bitmaker.TRANSPARENT_INDEX = TRANSPARENT_INDEX;
 })();

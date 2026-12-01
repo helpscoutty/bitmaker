@@ -22,6 +22,10 @@
           x++;
         }
         var runLen = x - runStart + 1;
+        if (idx === window.Bitmaker.TRANSPARENT_INDEX) {
+          x++;
+          continue;
+        }
         var c = palette[idx];
         var hex = window.Bitmaker.rgbToHex(c.r, c.g, c.b);
         var rx = (runStart * scaleX).toFixed(2);

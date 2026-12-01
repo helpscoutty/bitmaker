@@ -109,8 +109,9 @@
   }
 
   // palette: array of {r,g,b} (max 256 entries). indices: Uint8Array/Array
-  // of palette indices, length width*height.
-  function encodeGif(width, height, indices, palette) {
+  // of palette indices, length width*height. transparentIndex, when a
+  // number, marks that palette entry as fully transparent.
+  function encodeGif(width, height, indices, palette, transparentIndex) {
     var numColors = Math.max(2, palette.length);
     var bitsPerPixel = Math.max(1, Math.ceil(Math.log2(numColors)));
     var tableSizeExp = bitsPerPixel - 1; // N: table has 2^(N+1) entries
@@ -131,6 +132,14 @@
     for (var i = 0; i < tableEntries; i++) {
       var c = palette[i] || { r: 0, g: 0, b: 0 };
       bytes.push(c.r, c.g, c.b);
+    }
+    // Graphic Control Extension: only needed to flag a transparent index.
+    if (typeof transparentIndex === "number") {
+      bytes.push(0x21, 0xf9, 0x04);
+      bytes.push(0x01); // transparent color flag
+      pushU16(bytes, 0); // no delay
+      bytes.push(transparentIndex);
+      bytes.push(0x00); // block terminator
     }
     // Image Descriptor
     bytes.push(0x2c);
@@ -154,7 +163,21 @@
     // Reuses dither.js's expandIndices so the exported GIF rasterizes
     // pixel-for-pixel identically to the on-screen preview.
     var expanded = window.Bitmaker.expandIndices(result.blockW, result.blockH, result.indices, result.outW, result.outH);
-    return encodeGif(result.outW, result.outH, expanded, result.palette);
+
+    // Transparent pixels get their own color-table slot right after the
+    // real palette, flagged as transparent in the Graphic Control Extension.
+    var sentinel = window.Bitmaker.TRANSPARENT_INDEX;
+    var transparentSlot = result.palette.length;
+    var hasTransparent = false;
+    for (var i = 0; i < expanded.length; i++) {
+      if (expanded[i] === sentinel) {
+        expanded[i] = transparentSlot;
+        hasTransparent = true;
+      }
+    }
+    if (!hasTransparent) return encodeGif(result.outW, result.outH, expanded, result.palette);
+    var palette = result.palette.concat([{ r: 0, g: 0, b: 0 }]);
+    return encodeGif(result.outW, result.outH, expanded, palette, transparentSlot);
   }
 
   // Multi-frame variant for video export: same header/color-table/LZW
