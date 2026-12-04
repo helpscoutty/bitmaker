@@ -183,6 +183,51 @@ body {
   color: var(--ink);
 }
 
+.slider-header {
+  align-items: center;
+}
+
+.slider-header label {
+  cursor: pointer;
+}
+
+.value-input {
+  width: 64px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: #faf9f8;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: text;
+  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.value-input::-webkit-outer-spin-button,
+.value-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.value-input:hover {
+  border-color: #b9b5ae;
+  background: var(--panel);
+}
+
+.value-input:focus {
+  outline: none;
+  background: var(--panel);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(9, 109, 249, 0.18);
+}
+
 .checkbox-label {
   display: flex;
   align-items: center;

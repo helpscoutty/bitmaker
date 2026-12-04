@@ -240,38 +240,61 @@
   applyMediaConfig();
 
   // --- Sliders ---
-  els.resolutionSlider.addEventListener("input", function () {
-    state.resolution = Number(els.resolutionSlider.value);
-    els.resolutionValue.textContent = state.resolution;
-    scheduleRender();
-  });
+  // Each slider is paired with a number field; either one drives state.
+  // Typing applies live once the value is a whole number in range, and the
+  // field is clamped/committed on Enter or blur. Escape reverts.
+  function bindSlider(key, slider, input) {
+    var min = Number(slider.min);
+    var max = Number(slider.max);
+
+    function apply(v) {
+      state[key] = v;
+      slider.value = v;
+      scheduleRender();
+    }
+
+    slider.addEventListener("input", function () {
+      var v = Number(slider.value);
+      input.value = v;
+      apply(v);
+    });
+
+    input.addEventListener("input", function () {
+      if (input.value.trim() === "") return;
+      var v = Number(input.value);
+      if (Number.isInteger(v) && v >= min && v <= max && v !== state[key]) apply(v);
+    });
+
+    function commit() {
+      var v = Math.round(Number(input.value));
+      if (input.value.trim() === "" || !Number.isFinite(v)) v = state[key];
+      v = Math.min(max, Math.max(min, v));
+      input.value = v;
+      if (v !== state[key]) apply(v);
+    }
+    input.addEventListener("change", commit);
+    input.addEventListener("blur", commit);
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        commit();
+        input.select();
+      } else if (e.key === "Escape") {
+        input.value = state[key];
+        input.blur();
+      }
+    });
+    input.addEventListener("focus", function () { input.select(); });
+  }
+
+  bindSlider("resolution", els.resolutionSlider, els.resolutionValue);
+  bindSlider("exposure", els.exposureSlider, els.exposureValue);
+  bindSlider("highlights", els.highlightsSlider, els.highlightsValue);
+  bindSlider("shadows", els.shadowsSlider, els.shadowsValue);
+  bindSlider("contrast", els.contrastSlider, els.contrastValue);
+  bindSlider("fuzz", els.fuzzSlider, els.fuzzValue);
+
   els.invertCheckbox.addEventListener("change", function () {
     state.invert = els.invertCheckbox.checked;
-    scheduleRender();
-  });
-  els.exposureSlider.addEventListener("input", function () {
-    state.exposure = Number(els.exposureSlider.value);
-    els.exposureValue.textContent = state.exposure;
-    scheduleRender();
-  });
-  els.highlightsSlider.addEventListener("input", function () {
-    state.highlights = Number(els.highlightsSlider.value);
-    els.highlightsValue.textContent = state.highlights;
-    scheduleRender();
-  });
-  els.shadowsSlider.addEventListener("input", function () {
-    state.shadows = Number(els.shadowsSlider.value);
-    els.shadowsValue.textContent = state.shadows;
-    scheduleRender();
-  });
-  els.contrastSlider.addEventListener("input", function () {
-    state.contrast = Number(els.contrastSlider.value);
-    els.contrastValue.textContent = state.contrast;
-    scheduleRender();
-  });
-  els.fuzzSlider.addEventListener("input", function () {
-    state.fuzz = Number(els.fuzzSlider.value);
-    els.fuzzValue.textContent = state.fuzz;
     scheduleRender();
   });
 

@@ -42,7 +42,10 @@
       </div>
 
       <div class="control-group">
-        <label class="group-label" for="resolutionSlider">Resolution <span class="value" id="resolutionValue">64</span></label>
+        <div class="group-label slider-header">
+          <label for="resolutionSlider">Resolution</label>
+          <input type="number" class="value-input" id="resolutionValue" min="8" max="1200" step="1" value="64" inputmode="numeric" aria-label="Resolution value" />
+        </div>
         <input type="range" id="resolutionSlider" min="8" max="1200" step="1" value="64" />
       </div>
 
@@ -54,27 +57,42 @@
       </div>
 
       <div class="control-group">
-        <label class="group-label" for="exposureSlider">Exposure <span class="value" id="exposureValue">0</span></label>
+        <div class="group-label slider-header">
+          <label for="exposureSlider">Exposure</label>
+          <input type="number" class="value-input" id="exposureValue" min="-100" max="100" step="1" value="0" inputmode="numeric" aria-label="Exposure value" />
+        </div>
         <input type="range" id="exposureSlider" min="-100" max="100" step="1" value="0" />
       </div>
 
       <div class="control-group">
-        <label class="group-label" for="highlightsSlider">Highlights <span class="value" id="highlightsValue">0</span></label>
+        <div class="group-label slider-header">
+          <label for="highlightsSlider">Highlights</label>
+          <input type="number" class="value-input" id="highlightsValue" min="0" max="100" step="1" value="0" inputmode="numeric" aria-label="Highlights value" />
+        </div>
         <input type="range" id="highlightsSlider" min="0" max="100" step="1" value="0" />
       </div>
 
       <div class="control-group">
-        <label class="group-label" for="shadowsSlider">Shadows <span class="value" id="shadowsValue">0</span></label>
+        <div class="group-label slider-header">
+          <label for="shadowsSlider">Shadows</label>
+          <input type="number" class="value-input" id="shadowsValue" min="0" max="100" step="1" value="0" inputmode="numeric" aria-label="Shadows value" />
+        </div>
         <input type="range" id="shadowsSlider" min="0" max="100" step="1" value="0" />
       </div>
 
       <div class="control-group">
-        <label class="group-label" for="contrastSlider">Contrast <span class="value" id="contrastValue">0</span></label>
+        <div class="group-label slider-header">
+          <label for="contrastSlider">Contrast</label>
+          <input type="number" class="value-input" id="contrastValue" min="-100" max="100" step="1" value="0" inputmode="numeric" aria-label="Contrast value" />
+        </div>
         <input type="range" id="contrastSlider" min="-100" max="100" step="1" value="0" />
       </div>
 
       <div class="control-group">
-        <label class="group-label" for="fuzzSlider">Fuzz <span class="value" id="fuzzValue">0</span></label>
+        <div class="group-label slider-header">
+          <label for="fuzzSlider">Fuzz</label>
+          <input type="number" class="value-input" id="fuzzValue" min="0" max="100" step="1" value="0" inputmode="numeric" aria-label="Fuzz value" />
+        </div>
         <input type="range" id="fuzzSlider" min="0" max="100" step="1" value="0" />
       </div>
 
